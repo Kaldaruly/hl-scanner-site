@@ -24,6 +24,8 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       # раз в час запускаем поиск трейдеров, если он не идёт и прошлый был давно
+      - name: Wake realtime server
+        run: curl -s -m 20 https://hl-realtime.onrender.com/ || true
       - name: Kick hourly scan
         env:
           GH_TOKEN: ${{ github.token }}
@@ -68,6 +70,7 @@ jobs:
         working-directory: app
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          REALTIME: "1"
         run: |
           mkdir -p ../_site && cp -r site/. ../_site/
           python -m scanner.alerts --traders ../state/traders.json --state ../state/alert_state.json --out ../_site/data/traders.json
