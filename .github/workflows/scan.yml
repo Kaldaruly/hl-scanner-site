@@ -45,6 +45,12 @@ jobs:
       - name: Scan
         working-directory: app
         run: python -m scanner.run --state ../state/scan_state.json --out ../state/traders.json
+      # OKX, Pacifica, GMX + план «−1% в день»; сбой здесь не ломает основной скан
+      - name: Plan
+        working-directory: app
+        continue-on-error: true
+        timeout-minutes: 25
+        run: python -m scanner.safe --traders ../state/traders.json --state ../state/safe_state.json --out ../state/safe.json
       - name: Save state
         working-directory: state
         run: |
