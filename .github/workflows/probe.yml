@@ -1,5 +1,10 @@
 name: probe
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      code:
+        description: ветка кода
+        default: main
 permissions:
   contents: write
 jobs:
@@ -12,6 +17,7 @@ jobs:
           repository: Kaldaruly/hl-scanner
           ssh-key: ${{ secrets.SCANNER_DEPLOY_KEY }}
           path: app
+          ref: ${{ inputs.code }}
       - uses: actions/checkout@v5
         with:
           ref: state
