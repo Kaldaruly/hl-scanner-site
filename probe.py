@@ -1,21 +1,21 @@
-import json, urllib.request, urllib.error
-def req(name, url, body, n=700):
+import json, urllib.request
+def req(url, body):
+    r = urllib.request.urlopen(urllib.request.Request("https://www.bitget.com/v1/trigger/trace/" + url, json.dumps({"languageType": 0, **body}).encode(), {"User-Agent": "Mozilla/5.0", "Content-Type": "application/json"}), timeout=20)
+    return json.loads(r.read())["data"]
+seen = set()
+for rule in range(0, 12):
     try:
-        r = urllib.request.urlopen(urllib.request.Request(url, json.dumps(body).encode(), {"User-Agent": "Mozilla/5.0", "Content-Type": "application/json"}), timeout=20)
-        t = r.read().decode(); print(f"### {name} {r.status} len={len(t)} {t[:n]}\n") if n else 0
-        return json.loads(t)
-    except urllib.error.HTTPError as e: print(f"### {name} HTTP {e.code}")
-    except Exception as e: print(f"### {name} ERR {e!r}")
-G = "https://www.bitget.com/v1/trigger/trace/"
-def shape(o, p="", d=0):
-    if isinstance(o, dict) and d < 3:
-        for k, v in o.items():
-            if isinstance(v, (dict, list)): shape(v, p + "." + k, d + 1)
-            else: print("  ", p + "." + k, "=", str(v)[:40])
-    elif isinstance(o, list): print("  ", p, "LIST", len(o), json.dumps(o[-2:])[:300])
-v = req("view", G + "public/traderView", {"pageNo": 1, "pageSize": 20, "languageType": 0}, 0)["data"]["rows"]
-print("VIEWROW"); shape(v[0])
-u = v[0]["traderUid"]
-for ct in (90,): print("CYCLE"); shape(req("c", G + "public/cycleData", {"triggerUserId": u, "cycleTime": ct, "languageType": 0}, 0)["data"])
-for ep in ("order/currentList", "order/historyList", "order/openPositionList", "public/currentList", "public/historyList", "order/currentTrackingList", "public/tradeData"):
-    req(ep, G + ep, {"traderUid": u, "triggerUserId": u, "pageNo": 1, "pageSize": 5, "languageType": 0})
+        d = req("public/traderView", {"pageNo": 1, "pageSize": 20, "sortRule": rule, "sortFlag": 0, "dataCycle": 90}); r = d["rows"]
+        seen |= {x["traderUid"] for x in r}
+        print("rule", rule, len(r), len(seen), d.get("maxShowSizes"), [(x["itemVoList"][0]["showColumnCode"], x["itemVoList"][0]["comparedValue"], x["showEquit"], x["totalEquity"]) for x in r[:3]])
+    except Exception as e: print("rule", rule, repr(e))
+for p in (2, 60, 200, 600):
+    try: r = req("public/traderView", {"pageNo": p, "pageSize": 20, "sortRule": 2, "sortFlag": 0})["rows"]; print("page", p, len(r))
+    except Exception as e: print("page", p, repr(e))
+for x in r[:1] or []: pass
+u = req("public/traderView", {"pageNo": 1, "pageSize": 20, "sortRule": 2, "sortFlag": 0})["rows"][1]["traderUid"]
+c = req("order/currentList", {"traderUid": u, "pageNo": 1, "pageSize": 50}); print("CUR", len(c["items"]), json.dumps(c["items"][:1])[:1900])
+h = req("order/historyList", {"traderUid": u, "pageNo": 1, "pageSize": 20}); print("HIS", json.dumps(h["rows"][:1])[:1500])
+d = req("public/traderDetailPageV2", {"traderUid": u}); print("DET", {k: v for k, v in d.items() if not isinstance(v, (dict, list))})
+y = req("public/cycleData", {"triggerUserId": u, "cycleTime": 90})
+for k in ("pnlRows", "roiRows", "netProfitKlineDTO"): print(k, json.dumps(y[k]["rows"][:2] + y[k]["rows"][-3:]))
