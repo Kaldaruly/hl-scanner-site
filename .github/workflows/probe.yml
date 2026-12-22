@@ -1,7 +1,7 @@
 name: probe
 on: workflow_dispatch
 permissions:
-  contents: read
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -22,9 +22,9 @@ jobs:
       - run: pip install -q -r app/requirements.txt
       - run: python -m scanner.safe --traders ../state/traders.json --state /tmp/safe_state.json --out /tmp/safe.json --dump /tmp/cands.json
         working-directory: app
-      - uses: actions/upload-artifact@v4
-        with:
-          name: safe
-          path: |
-            /tmp/safe.json
-            /tmp/cands.json
+      - name: Push result to branch probe
+        run: |
+          mkdir r && cd r && cp /tmp/safe.json /tmp/cands.json . && git init -q -b probe
+          git -c user.name=hl-scanner-bot -c user.email=actions@users.noreply.github.com add -A
+          git -c user.name=hl-scanner-bot -c user.email=actions@users.noreply.github.com commit -qm probe
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" probe
